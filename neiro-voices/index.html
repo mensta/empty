@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neiro 声サンプル一覧</title>
+<style>
+  :root{--bg:#fbfaf8;--fg:#1a1815;--sub:#6b665e;--card:#fff;--bd:#e8e4de;--ac:#1e3a5f;--hl:#e9f0f8}
+  @media (prefers-color-scheme:dark){:root{--bg:#16140f;--fg:#f1eee8;--sub:#a29c92;--card:#201d17;--bd:#34302a;--ac:#8fb4e3;--hl:#1f2a3a}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+  header{max-width:1100px;margin:0 auto;padding:24px 16px 8px}
+  h1{margin:0 0 4px;font-size:22px}
+  .sub{color:var(--sub);font-size:13px;margin:0}
+  .sub a{color:var(--ac)}
+  .bar{max-width:1100px;margin:0 auto;padding:8px 16px;display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);z-index:5}
+  input[type=search]{flex:1;min-width:160px;padding:8px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--fg);font:inherit}
+  button.ctl{padding:8px 14px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
+  button.ctl[aria-pressed=true]{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+  ul{list-style:none;margin:0 auto;padding:8px 16px 48px;max-width:1100px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}
+  li{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+  li.playing{background:var(--hl);border-color:var(--ac)}
+  li.hide{display:none}
+  img{width:64px;height:64px;border-radius:50%;flex:none;background:var(--bd)}
+  .body{min-width:0;flex:1}
+  .name{font-weight:700}
+  .no{color:var(--sub);font-size:12px;margin-right:6px;font-variant-numeric:tabular-nums}
+  .meta{color:var(--sub);font-size:12px}
+  .line{margin:4px 0 6px;font-size:14px}
+  .id{font:11px ui-monospace,Menlo,monospace;color:var(--sub);word-break:break-all}
+  audio{width:100%;height:34px;margin-top:6px}
+  .tag{display:inline-block;font-size:11px;padding:0 6px;border:1px solid var(--bd);border-radius:6px;color:var(--sub);margin-left:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Neiro 声サンプル一覧</h1>
+  <p class="sub"><a href="https://neiro.fm/">neiro.fm</a> トップページの「声の顔ぶれ」から取得した <b id="count"></b> 声。名前・性別/年代/特徴・セリフ・音声・声IDを対応づけています。クレジットは <a href="https://neiro.fm/voices.html">使用している音声について</a>。</p>
+</header>
+<div class="bar">
+  <input id="q" type="search" placeholder="名前・セリフ・特徴・IDで絞り込み">
+  <button class="ctl g" data-g="男" aria-pressed="false">男</button>
+  <button class="ctl g" data-g="女" aria-pressed="false">女</button>
+  <button class="ctl" id="auto" aria-pressed="false" title="1つ終わったら次の声を自動で再生">連続再生</button>
+</div>
+<ul id="list"></ul>
+<script src="data.js"></script>
+<script>
+const list=document.getElementById('list');
+document.getElementById('count').textContent=VOICES.length;
+VOICES.forEach(v=>{
+  const li=document.createElement('li');
+  li.dataset.g=v.gender;li.dataset.search=(v.name+v.line+v.id+v.meta).toLowerCase();
+  const card=v.cardAudio?`<audio controls preload="none" src="${v.cardAudio}"></audio><div class="meta">声カード版（別セリフ）：${v.cardLine}</div>`:'';
+  li.innerHTML=`<img src="${v.icon}" alt="" loading="lazy">
+  <div class="body">
+    <div><span class="no">${String(v.no).padStart(3,'0')}</span><span class="name">${v.name}</span></div><div class="meta">${v.gender} · ${v.age} · ${v.note}</div>
+    <div class="line">「${v.line}」</div>
+    <audio controls preload="none" src="${v.audio}"></audio>
+    ${card}
+    <div class="id">${v.id}</div>
+  </div>`;
+  list.appendChild(li);
+});
+let cur=null,auto=false;
+const autoBtn=document.getElementById('auto');
+autoBtn.onclick=()=>{auto=!auto;autoBtn.setAttribute('aria-pressed',auto)};
+list.addEventListener('play',e=>{
+  if(cur&&cur!==e.target)cur.pause();
+  cur=e.target;
+  list.querySelectorAll('li.playing').forEach(x=>x.classList.remove('playing'));
+  e.target.closest('li').classList.add('playing');
+},true);
+list.addEventListener('ended',e=>{
+  e.target.closest('li').classList.remove('playing');
+  if(!auto)return;
+  let li=e.target.closest('li').nextElementSibling;
+  while(li&&li.classList.contains('hide'))li=li.nextElementSibling;
+  if(li){const a=li.querySelector('audio');li.scrollIntoView({block:'center',behavior:'smooth'});a.play().catch(()=>{});}
+},true);
+let gf='';
+function filt(){
+  const s=document.getElementById('q').value.trim().toLowerCase();
+  list.querySelectorAll('li').forEach(li=>li.classList.toggle('hide',(!!s&&!li.dataset.search.includes(s))||(!!gf&&li.dataset.g!==gf)));
+}
+document.getElementById('q').addEventListener('input',filt);
+document.querySelectorAll('.g').forEach(b=>b.onclick=()=>{
+  gf=gf===b.dataset.g?'':b.dataset.g;
+  document.querySelectorAll('.g').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===gf));
+  filt();
+});
+</script>
+</body>
+</html>
