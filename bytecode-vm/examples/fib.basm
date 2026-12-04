@@ -1,0 +1,25 @@
+; Recursive Fibonacci: prints fib(20) = 6765.
+    push 20
+    call fib
+    print
+    halt
+
+fib:                    ; ( n -- fib(n) )
+    store 0             ; local 0 = n
+    load 0
+    push 2
+    lt
+    jz recurse
+    load 0              ; n < 2: return n
+    ret
+recurse:
+    load 0
+    push 1
+    sub
+    call fib            ; fib(n-1)
+    load 0
+    push 2
+    sub
+    call fib            ; fib(n-2)
+    add
+    ret

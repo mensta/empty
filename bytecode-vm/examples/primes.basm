@@ -1,0 +1,39 @@
+; Sieve of Eratosthenes over VM memory: prints the primes below 50.
+; mem[i] != 0 marks i as composite.
+    push 2
+    store 0             ; i = 2
+outer:
+    load 0
+    push 50
+    lt
+    jz done
+    load 0
+    mload
+    jnz next            ; composite: skip
+    load 0
+    print
+    load 0
+    dup
+    mul
+    store 1             ; j = i * i
+inner:
+    load 1
+    push 50
+    lt
+    jz next
+    push 1
+    load 1
+    mstore              ; mem[j] = 1
+    load 1
+    load 0
+    add
+    store 1             ; j += i
+    jmp inner
+next:
+    load 0
+    push 1
+    add
+    store 0
+    jmp outer
+done:
+    halt

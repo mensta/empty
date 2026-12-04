@@ -1,0 +1,21 @@
+; Iterative factorial: prints 1! .. 20! (20! is the largest that fits in i64).
+    push 1
+    store 0             ; i = 1
+    push 1
+    store 1             ; acc = 1
+loop:
+    load 1
+    load 0
+    mul
+    dup
+    store 1             ; acc *= i
+    print
+    load 0
+    push 1
+    add
+    dup
+    store 0             ; i += 1
+    push 20
+    le
+    jnz loop
+    halt

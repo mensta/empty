@@ -1,0 +1,3 @@
+; Hello world via the `puts` assembler macro.
+    puts "Hello, BVM!\n"
+    halt

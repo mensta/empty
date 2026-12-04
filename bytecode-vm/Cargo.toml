@@ -1,0 +1,25 @@
+[package]
+name = "bvm"
+version = "0.1.0"
+edition = "2021"
+description = "A small stack-based bytecode VM with a custom instruction set (native + wasm32-unknown-unknown)"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "bvm"
+path = "src/main.rs"
+
+# The VM core has zero dependencies. wasm-bindgen is pulled in only for the
+# wasm32-unknown-unknown build (no emscripten, no WASI).
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.130"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "debuginfo"

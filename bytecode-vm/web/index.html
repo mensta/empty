@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BVM playground</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --err: #c0392b; }
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
+  p { margin: 0 0 1rem; opacity: .75; }
+  .bar { display: flex; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+  .panes { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+  @media (max-width: 700px) { .panes { grid-template-columns: 1fr; } }
+  textarea, pre { font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; margin: 0; padding: .6rem;
+    border: 1px solid var(--line); border-radius: 6px; height: 26rem; box-sizing: border-box;
+    width: 100%; overflow: auto; tab-size: 4; background: transparent; color: inherit; }
+  textarea { resize: vertical; }
+  button, select { font: inherit; padding: .25rem .7rem; }
+  #status { margin-top: .6rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; min-height: 1.5em; }
+  #status.error { color: var(--err); }
+</style>
+<h1>BVM playground</h1>
+<p>A custom bytecode VM written in Rust, running as <code>wasm32-unknown-unknown</code> (no emscripten).</p>
+<div class="bar">
+  <label>Example
+    <select id="example">
+      <option>fib</option><option>hello</option><option>factorial</option><option>primes</option>
+    </select>
+  </label>
+  <button id="run" disabled>Run</button>
+  <button id="disasm" disabled>Disassemble</button>
+</div>
+<div class="panes">
+  <textarea id="source" spellcheck="false" aria-label="Assembly source"></textarea>
+  <pre id="output" aria-label="Output"></pre>
+</div>
+<div id="status" role="status"></div>
+<script type="module">
+  import init, { assemble, disassemble, run } from "../pkg/web/bvm.js";
+
+  const $ = (id) => document.getElementById(id);
+  const [source, example, output, status] = ["source", "example", "output", "status"].map($);
+
+  function show(text, message, isError = false) {
+    output.textContent = text;
+    status.textContent = message;
+    status.classList.toggle("error", isError);
+  }
+
+  // Assemble the editor contents; on failure report it and return null.
+  function build() {
+    try {
+      return assemble(source.value);
+    } catch (e) {
+      show("", `assembler error: ${e.message}`, true);
+      return null;
+    }
+  }
+
+  async function loadExample() {
+    const res = await fetch(`../examples/${example.value}.basm`);
+    if (!res.ok) return show("", `could not load example: HTTP ${res.status}`, true);
+    source.value = await res.text();
+    show("", "");
+  }
+
+  $("run").onclick = () => {
+    const image = build();
+    if (!image) return;
+    const result = run(image);
+    const summary = `${result.steps} steps · ${image.length} byte image · stack [${[...result.stack].join(", ")}]`;
+    if (result.error) show(result.output, `trap: ${result.error} · ${summary}`, true);
+    else show(result.output, summary);
+  };
+
+  $("disasm").onclick = () => {
+    const image = build();
+    if (image) show(disassemble(image), `${image.length} byte image`);
+  };
+
+  example.onchange = loadExample;
+
+  try {
+    await Promise.all([init(), loadExample()]);
+    $("run").disabled = $("disasm").disabled = false;
+  } catch (e) {
+    show("", `failed to load the wasm module: ${e.message} (run scripts/build-wasm.sh and serve the project root over HTTP)`, true);
+  }
+</script>
+</html>
