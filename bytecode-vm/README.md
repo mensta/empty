@@ -22,19 +22,35 @@ rustup target add wasm32-unknown-unknown
 cargo install wasm-bindgen-cli --version 0.2.130 --locked   # Cargo.toml の wasm-bindgen と同じ版
 npm install -g binaryen                                     # wasm-opt (無ければスキップされます)
 
-./scripts/build-wasm.sh      # pkg/nodejs と pkg/web を生成
+./scripts/build-wasm.sh      # pkg/nodejs と dist を生成
 node web/smoke.mjs           # Node 上でのE2Eチェック
-python3 -m http.server 8000  # → http://localhost:8000/web/ がブラウザ用プレイグラウンド
+python3 -m http.server 8000 --directory dist   # → http://localhost:8000/ がブラウザ用プレイヤー
 ```
 
-JS API(`pkg/*/bvm.d.ts`):
+ビルドは2種類のwasmを作ります。
+
+| 出力 | 中身 | 用途 |
+| --- | --- | --- |
+| `pkg/nodejs/` | アセンブラ + VM(約72KB) | Node モジュール。`web/smoke.mjs` が使う |
+| `dist/` | **VMのみ**のランタイム(約50KB)+ 事前アセンブル済みの `programs/*.bvm` | ブラウザ向けの配布物 |
+
+#### バイトコードのみの配布 (`dist/`)
+
+`dist/` はそのまま静的配信できる自己完結のディレクトリで、**アセンブリのソースを一切含みません**。
+
+- サンプルはビルド時にネイティブCLI(`bvm asm`)で `.bvm` イメージ(38〜75バイト)に変換され、それだけが配布されます。
+- ランタイムは `--no-default-features`(`assembler` フィーチャー無効)でビルドした別のwasmで、アセンブラのコード自体が入っていません。エクスポートは `run` と `disassemble` だけです。
+- ページ(`web/index.html` → `dist/index.html`)は `.bvm` を取得して16進ダンプを表示し、wasm内のインタプリタで実行します。手元の `.bvm` ファイルを開いて実行することもできます。
+- 「Disassemble」の表示は配布されたバイトコードから逆生成したもので、元のラベル名やコメントは含まれません。
+
+JS API(`pkg/nodejs/bvm.d.ts`):
 
 | 関数 | 内容 |
 | --- | --- |
-| `assemble(source)` | ソース → イメージ (`Uint8Array`)。構文エラーは例外 |
+| `assemble(source)` | ソース → イメージ (`Uint8Array`)。構文エラーは例外。`dist/` のランタイムには無い |
 | `disassemble(image)` | イメージ → 再アセンブル可能なテキスト |
 | `run(image, maxSteps?)` | 実行。`{ output, error?, steps, stack: BigInt64Array }` を返す |
-| `runSource(source, maxSteps?)` | アセンブルして実行 |
+| `runSource(source, maxSteps?)` | アセンブルして実行。`dist/` のランタイムには無い |
 
 トラップ(ゼロ除算など)は例外ではなく `error` に入り、そこまでの `output` も残ります。
 
@@ -113,9 +129,10 @@ start:                  ; ラベル(コードオフセットに名前を付け�
 | --- | --- |
 | `src/opcode.rs` | 命令表(マクロ1箇所で定義)とデコーダ |
 | `src/vm.rs` | インタプリタ |
-| `src/asm.rs` / `src/disasm.rs` | アセンブラ / 逆アセンブラ |
+| `src/asm.rs` / `src/disasm.rs` | アセンブラ(`assembler` フィーチャー、既定で有効)/ 逆アセンブラ |
 | `src/wasm.rs` | wasm-bindgen バインディング(wasm32 のときだけコンパイル) |
 | `src/main.rs` | ネイティブCLI |
 | `examples/` | hello / fib(再帰)/ factorial / primes(篩) |
 | `tests/vm.rs` | 命令・トラップ・アセンブラ・往復変換・サンプルのテスト |
-| `web/` | Node用スモークテストとブラウザ用プレイグラウンド |
+| `web/` | Node用スモークテストと、`dist/` にコピーされるブラウザ用プレイヤーのページ |
+| `scripts/build-wasm.sh` | wasmビルドと `dist/` の生成 |

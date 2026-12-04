@@ -15,6 +15,7 @@ pub struct RunResult {
 }
 
 /// Assemble source text into a program image.
+#[cfg(feature = "assembler")]
 #[wasm_bindgen]
 pub fn assemble(source: &str) -> Result<Vec<u8>, JsError> {
     crate::asm::assemble(source).map_err(|e| JsError::new(&e.to_string()))
@@ -48,6 +49,7 @@ pub fn run(image: &[u8], max_steps: Option<f64>) -> RunResult {
 }
 
 /// Assemble and run in one call.
+#[cfg(feature = "assembler")]
 #[wasm_bindgen(js_name = runSource)]
 pub fn run_source(source: &str, max_steps: Option<f64>) -> Result<RunResult, JsError> {
     Ok(run(&assemble(source)?, max_steps))

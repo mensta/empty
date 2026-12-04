@@ -2,89 +2,105 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BVM playground</title>
+<title>BVM player</title>
 <style>
   :root { color-scheme: light dark; --line: #8884; --err: #c0392b; }
   body { font: 15px/1.5 system-ui, sans-serif; max-width: 960px; margin: 2rem auto; padding: 0 1rem; }
   h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
   p { margin: 0 0 1rem; opacity: .75; }
-  .bar { display: flex; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; margin-bottom: .5rem; }
   .panes { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
   @media (max-width: 700px) { .panes { grid-template-columns: 1fr; } }
-  textarea, pre { font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; margin: 0; padding: .6rem;
-    border: 1px solid var(--line); border-radius: 6px; height: 26rem; box-sizing: border-box;
-    width: 100%; overflow: auto; tab-size: 4; background: transparent; color: inherit; }
-  textarea { resize: vertical; }
-  button, select { font: inherit; padding: .25rem .7rem; }
+  h2 { font-size: .8rem; font-weight: 600; margin: 0 0 .25rem; opacity: .75; }
+  pre { font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; margin: 0; padding: .6rem;
+    border: 1px solid var(--line); border-radius: 6px; height: 24rem; overflow: auto; tab-size: 4; }
+  button, select, input { font: inherit; }
+  button, select { padding: .25rem .7rem; }
   #status { margin-top: .6rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; min-height: 1.5em; }
   #status.error { color: var(--err); }
 </style>
-<h1>BVM playground</h1>
-<p>A custom bytecode VM written in Rust, running as <code>wasm32-unknown-unknown</code> (no emscripten).</p>
+<h1>BVM player</h1>
+<p>Runs prebuilt BVM bytecode images. Only bytecode is distributed: this page ships no assembly source
+  and its WebAssembly runtime (<code>wasm32-unknown-unknown</code>, no emscripten) contains no assembler.</p>
 <div class="bar">
-  <label>Example
-    <select id="example">
-      <option>fib</option><option>hello</option><option>factorial</option><option>primes</option>
-    </select>
-  </label>
+  <label>Program <select id="program"></select></label>
+  <label>or open a .bvm file <input id="file" type="file" accept=".bvm"></label>
   <button id="run" disabled>Run</button>
   <button id="disasm" disabled>Disassemble</button>
 </div>
 <div class="panes">
-  <textarea id="source" spellcheck="false" aria-label="Assembly source"></textarea>
-  <pre id="output" aria-label="Output"></pre>
+  <div><h2 id="image-title">Bytecode image</h2><pre id="image" aria-labelledby="image-title"></pre></div>
+  <div><h2 id="output-title">Output</h2><pre id="output" aria-labelledby="output-title"></pre></div>
 </div>
 <div id="status" role="status"></div>
 <script type="module">
-  import init, { assemble, disassemble, run } from "../pkg/web/bvm.js";
+  import init, { disassemble, run } from "./bvm.js";
 
   const $ = (id) => document.getElementById(id);
-  const [source, example, output, status] = ["source", "example", "output", "status"].map($);
+  const [program, output, status] = ["program", "output", "status"].map($);
+  let image = new Uint8Array();
 
-  function show(text, message, isError = false) {
+  function show(title, text, message, isError = false) {
+    $("output-title").textContent = title;
     output.textContent = text;
     status.textContent = message;
     status.classList.toggle("error", isError);
   }
 
-  // Assemble the editor contents; on failure report it and return null.
-  function build() {
-    try {
-      return assemble(source.value);
-    } catch (e) {
-      show("", `assembler error: ${e.message}`, true);
-      return null;
+  function hexdump(bytes) {
+    const lines = [];
+    for (let at = 0; at < bytes.length; at += 16) {
+      const row = [...bytes.subarray(at, at + 16)];
+      const hex = row.map((b) => b.toString(16).padStart(2, "0")).join(" ");
+      const text = row.map((b) => (b >= 0x20 && b < 0x7f ? String.fromCharCode(b) : ".")).join("");
+      lines.push(`${at.toString(16).padStart(4, "0")}  ${hex.padEnd(47)}  ${text}`);
     }
+    return lines.join("\n");
   }
 
-  async function loadExample() {
-    const res = await fetch(`../examples/${example.value}.basm`);
-    if (!res.ok) return show("", `could not load example: HTTP ${res.status}`, true);
-    source.value = await res.text();
-    show("", "");
+  function setImage(bytes, name) {
+    image = bytes;
+    $("image-title").textContent = `Bytecode image: ${name} (${bytes.length} bytes)`;
+    $("image").textContent = hexdump(bytes);
+    show("Output", "", "");
   }
+
+  async function loadProgram() {
+    const file = `${program.value}.bvm`;
+    const res = await fetch(`./programs/${file}`);
+    if (!res.ok) return show("Output", "", `could not load ${file}: HTTP ${res.status}`, true);
+    setImage(new Uint8Array(await res.arrayBuffer()), file);
+  }
+
+  program.onchange = () => { $("file").value = ""; loadProgram(); };
+  $("file").onchange = async (e) => {
+    const file = e.target.files[0];
+    if (file) setImage(new Uint8Array(await file.arrayBuffer()), file.name);
+  };
 
   $("run").onclick = () => {
-    const image = build();
-    if (!image) return;
     const result = run(image);
-    const summary = `${result.steps} steps · ${image.length} byte image · stack [${[...result.stack].join(", ")}]`;
-    if (result.error) show(result.output, `trap: ${result.error} · ${summary}`, true);
-    else show(result.output, summary);
+    const summary = `${result.steps} steps · stack [${[...result.stack].join(", ")}]`;
+    if (result.error) show("Output", result.output, `trap: ${result.error} · ${summary}`, true);
+    else show("Output", result.output, summary);
   };
 
   $("disasm").onclick = () => {
-    const image = build();
-    if (image) show(disassemble(image), `${image.length} byte image`);
+    try {
+      show("Disassembly (generated from the bytecode)", disassemble(image), "");
+    } catch (e) {
+      show("Output", "", `cannot disassemble: ${e.message}`, true);
+    }
   };
 
-  example.onchange = loadExample;
-
   try {
-    await Promise.all([init(), loadExample()]);
+    const [, names] = await Promise.all([init(), fetch("./programs/index.json").then((r) => r.json())]);
+    program.append(...names.map((name) => new Option(name)));
+    if (names.includes("fib")) program.value = "fib";
+    await loadProgram();
     $("run").disabled = $("disasm").disabled = false;
   } catch (e) {
-    show("", `failed to load the wasm module: ${e.message} (run scripts/build-wasm.sh and serve the project root over HTTP)`, true);
+    show("Output", "", `failed to start: ${e.message} (build with scripts/build-wasm.sh and serve dist/ over HTTP)`, true);
   }
 </script>
 </html>

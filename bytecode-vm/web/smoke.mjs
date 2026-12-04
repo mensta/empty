@@ -2,7 +2,7 @@
 // example through the wasm module and compare with the expected output.
 //   ./scripts/build-wasm.sh && node web/smoke.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const bvm = createRequire(import.meta.url)("../pkg/nodejs/bvm.js");
@@ -48,3 +48,28 @@ const mod = new WebAssembly.Module(readFileSync(new URL("../pkg/nodejs/bvm_bg.wa
 const modules = [...new Set(WebAssembly.Module.imports(mod).map((i) => i.module))];
 assert.ok(modules.every((m) => /wbg|bvm_bg/.test(m)), `unexpected import modules: ${modules}`);
 console.log(`ok imports  ${WebAssembly.Module.imports(mod).length} imports, all from: ${modules.join(", ")}`);
+
+// --- dist/: the bytecode-only browser distribution -------------------------
+// Its runtime is a separate wasm build without the assembler; it must run the
+// shipped .bvm images, and those must be exactly what the assembler produces.
+const dist = (path) => new URL(`../dist/${path}`, import.meta.url);
+const player = await import(dist("bvm.js"));
+const runtime = new WebAssembly.Module(readFileSync(dist("bvm_bg.wasm")));
+player.initSync({ module: runtime });
+assert.deepEqual(Object.keys(player).sort(), ["RunResult", "default", "disassemble", "initSync", "run"]);
+const entryPoints = WebAssembly.Module.exports(runtime).map((e) => e.name).filter((n) => !n.startsWith("__"));
+assert.ok(entryPoints.includes("run") && !entryPoints.includes("assemble"), `wasm exports: ${entryPoints}`);
+
+const shipped = JSON.parse(readFileSync(dist("programs/index.json"), "utf8"));
+assert.deepEqual(shipped, ["factorial", "fib", "hello", "primes"]);
+for (const name of shipped) {
+  const image = new Uint8Array(readFileSync(dist(`programs/${name}.bvm`)));
+  assert.deepEqual(image, bvm.assemble(example(name)), name);
+  const result = player.run(image);
+  assert.equal(result.error, undefined, name);
+  assert.equal(result.output, bvm.run(image).output, name);
+}
+assert.match(player.disassemble(readFileSync(dist("programs/fib.bvm"))), /call L_0009/);
+const sources = readdirSync(dist(".")).concat(readdirSync(dist("programs"))).filter((f) => f.endsWith(".basm"));
+assert.deepEqual(sources, []);
+console.log(`ok dist     ${shipped.length} bytecode images run on the assembler-free runtime; no source shipped`);
