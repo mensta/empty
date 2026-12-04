@@ -1,0 +1,4 @@
+# Tigress binaries are third-party, EULA-licensed (University of Arizona).
+# The EULA prohibits redistribution "via an internet, intranet, or extranet
+# site", so these must never be committed/pushed. See REPORT.md section 1.
+tools/

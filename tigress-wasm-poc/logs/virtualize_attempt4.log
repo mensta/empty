@@ -1,0 +1,7 @@
+<<Tigress>> Settings:
+<<Tigress>>     --Environment=wasm:Linux:Emcc:0
+<<Tigress>>     --Compiler=emcc
+<<Tigress>>     CC_OPTIONS=
+<<Tigress>>     Types: built-in model for wasm:Linux:Emcc:0
+
+<<Tigress.UpdateEntropy:ERR-NOT-IMPLEMENTED,WASM-NOT-IMPL>> '--UpdateEntropyKinds=thread' not implemented on WASM.

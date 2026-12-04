@@ -1,0 +1,26 @@
+<<Tigress>> Settings:
+<<Tigress>>     --Environment=wasm:Linux:Emcc:0
+<<Tigress>>     --Compiler=emcc
+<<Tigress>>     CC_OPTIONS=
+<<Tigress>>     Types: built-in model for wasm:Linux:Emcc:0
+<<Tigress>>          STEP Objects prior to renaming saved to 'cleanUpRenameObjects_0.json'.
+<<Tigress>>          STEP Identifiers prior to renaming saved to 'cleanUpRenameNames_1.json'.
+
+<<Tigress.WARNING>> 
+   ******************************************************************************************
+   *                                                                                        *
+   * You have used the Tigress ArithEncode transformation, or another transformation        *
+   * which itself calls ArithEncode. During this transformation, a transformation pattern   *
+   * was  applied which, depending on optimization level and the compiler you use, may      *
+   * trigger an overflow and failed execution.                                              *
+   *                                                                                        *
+   * To prevent this, you should instruct your compiler to not exploit undefined behavior.  *
+   * On gcc/clang this is the -fwrapv option:                                               *
+   *                                                                                        *
+   *     -fwrapv instructs the compiler to assume that signed arithmetic                    *
+   *     overflow of addition, subtraction and multiplication wraps around using            *
+   *     twos-complement representation.                                                    *
+   *                                                                                        *
+   * If you compile without optimization, this is unlikely to present a problem.            *
+   *                                                                                        *
+   ******************************************************************************************

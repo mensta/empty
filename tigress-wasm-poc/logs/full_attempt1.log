@@ -1,0 +1,7 @@
+<<Tigress>> Settings:
+<<Tigress>>     --Environment=wasm:Linux:Emcc:0
+<<Tigress>>     --Compiler=emcc
+<<Tigress>>     CC_OPTIONS=
+<<Tigress>>     Types: built-in model for wasm:Linux:Emcc:0
+
+<<Tigress.InitOpaque:ERR-BAD-REQUEST,OPAQUE-INIT>> Opaque not properly initialized. The requested opaque kinds were not set up; only [] are available. Either request one of those, or add them at InitOpaque: '--Transform=InitOpaque --InitOpaqueInvariantKinds=...'.

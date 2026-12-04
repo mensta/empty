@@ -1,0 +1,7 @@
+<<Tigress>> Settings:
+<<Tigress>>     --Environment=wasm:Linux:Emcc:0
+<<Tigress>>     --Compiler=emcc
+<<Tigress>>     CC_OPTIONS=
+<<Tigress>>     Types: built-in model for wasm:Linux:Emcc:0
+
+<<Tigress,ERR-BAD-REQUEST,CANNOT-LOAD-EXTERNAL-TYPE>> I'm attempting to use the C library type 'timespec' but I wasn't able to find it in the expanded source. On most Unix-like systems you can fix this by adding '#include<time.h>' to the top of your source file and rerun Tigress.

@@ -1,0 +1,7 @@
+<<Tigress>> Settings:
+<<Tigress>>     --Environment=wasm:Linux:Emcc:0
+<<Tigress>>     --Compiler=emcc
+<<Tigress>>     CC_OPTIONS=
+<<Tigress>>     Types: built-in model for wasm:Linux:Emcc:0
+<<Tigress>>          STEP Objects prior to renaming saved to 'cleanUpRenameObjects_0.json'.
+<<Tigress>>          STEP Identifiers prior to renaming saved to 'cleanUpRenameNames_1.json'.

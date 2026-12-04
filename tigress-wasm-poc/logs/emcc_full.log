@@ -1,0 +1,31 @@
+build/obf_full.c:1366:12: warning: declaration of built-in function 'fread_unlocked' requires inclusion of the header <stdio.h> [-Wbuiltin-requires-header]
+ 1366 | extern _xj fread_unlocked(void * , _xj  , _xj  , _xl * ) ;
+      |            ^
+build/obf_full.c:1627:12: warning: declaration of built-in function 'vfscanf' requires inclusion of the header <stdio.h> [-Wbuiltin-requires-header]
+ 1627 | extern int vfscanf(_xl * __restrict   , char const   * __restrict   , _xx  ) ;
+      |            ^
+build/obf_full.c:1738:12: warning: declaration of built-in function 'fscanf' requires inclusion of the header <stdio.h> [-Wbuiltin-requires-header]
+ 1738 | extern int fscanf(_xl * __restrict   , char const   * __restrict    , ...) ;
+      |            ^
+build/obf_full.c:1801:12: warning: declaration of built-in function 'fprintf' requires inclusion of the header <stdio.h> [-Wbuiltin-requires-header]
+ 1801 | extern int fprintf(_xl * __restrict   , char const   * __restrict    , ...) ;
+      |            ^
+build/obf_full.c:1986:13: warning: declaration of built-in function 'fopen' requires inclusion of the header <stdio.h> [-Wbuiltin-requires-header]
+ 1986 | extern _xl *fopen(char const   * __restrict   , char const   * __restrict   ) ;
+      |             ^
+build/obf_full.c:2027:12: warning: declaration of built-in function 'fread' requires inclusion of the header <stdio.h> [-Wbuiltin-requires-header]
+ 2027 | extern _xj fread(void * __restrict   , _xj  , _xj  , _xl * __restrict   ) ;
+      |            ^
+build/obf_full.c:2084:12: warning: declaration of built-in function 'vfprintf' requires inclusion of the header <stdio.h> [-Wbuiltin-requires-header]
+ 2084 | extern int vfprintf(_xl * __restrict   , char const   * __restrict   , _xx  ) ;
+      |            ^
+build/obf_full.c:2407:12: warning: declaration of built-in function 'fwrite' requires inclusion of the header <stdio.h> [-Wbuiltin-requires-header]
+ 2407 | extern _xj fwrite(void const   * __restrict   , _xj  , _xj  , _xl * __restrict   ) ;
+      |            ^
+build/obf_full.c:2447:12: warning: declaration of built-in function 'fwrite_unlocked' requires inclusion of the header <stdio.h> [-Wbuiltin-requires-header]
+ 2447 | extern _xj fwrite_unlocked(void const   * , _xj  , _xj  , _xl * ) ;
+      |            ^
+build/obf_full.c:2781:14: warning: declaration of built-in function 'fgets' requires inclusion of the header <stdio.h> [-Wbuiltin-requires-header]
+ 2781 | extern char *fgets(char * __restrict   , int  , _xl * __restrict   ) ;
+      |              ^
+10 warnings generated.
