@@ -5,6 +5,7 @@ edition = "2021"
 description = "A small C-like language, its compiler, and a stack-based bytecode VM with a custom instruction set (native + wasm32-unknown-unknown)"
 license = "MIT"
 readme = "README.md"
+repository = "https://github.com/mensta/rust-bytecode-vm"
 keywords = ["vm", "bytecode", "compiler", "interpreter", "wasm"]
 categories = ["compilers", "emulators", "wasm"]
 

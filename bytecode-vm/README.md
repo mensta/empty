@@ -1,6 +1,6 @@
 # BVM — 独自言語・独自バイトコード・独自VM (Rust)
 
-[![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
+[![CI](https://github.com/mensta/rust-bytecode-vm/actions/workflows/ci.yml/badge.svg)](https://github.com/mensta/rust-bytecode-vm/actions/workflows/ci.yml)
 
 小さなプログラミング言語と、その実行環境を一式ゼロから作ったプロジェクトです。
 
