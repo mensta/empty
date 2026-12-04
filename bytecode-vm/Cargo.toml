@@ -2,8 +2,11 @@
 name = "bvm"
 version = "0.1.0"
 edition = "2021"
-description = "A small stack-based bytecode VM with a custom instruction set (native + wasm32-unknown-unknown)"
+description = "A small C-like language, its compiler, and a stack-based bytecode VM with a custom instruction set (native + wasm32-unknown-unknown)"
 license = "MIT"
+readme = "README.md"
+keywords = ["vm", "bytecode", "compiler", "interpreter", "wasm"]
+categories = ["compilers", "emulators", "wasm"]
 
 [lib]
 crate-type = ["cdylib", "rlib"]

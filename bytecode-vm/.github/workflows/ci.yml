@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Test and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The runner image ships rustup with a stable toolchain.
+      - run: rustup target add wasm32-unknown-unknown
+      - run: cargo test --locked
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      # The wasm bindings, with and without the compiler and assembler.
+      - run: cargo clippy --locked --lib --target wasm32-unknown-unknown -- -D warnings
+      - run: cargo clippy --locked --lib --target wasm32-unknown-unknown --no-default-features -- -D warnings
+
+  wasm:
+    name: WebAssembly build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add wasm32-unknown-unknown
+      - name: Install wasm-bindgen-cli and wasm-opt
+        run: |
+          cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          npm install --global binaryen@132.0.0
+      - run: ./scripts/build-wasm.sh
+      - run: node web/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
