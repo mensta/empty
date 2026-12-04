@@ -1,0 +1,25 @@
+// Sieve of Eratosthenes over VM memory: count and list the primes below LIMIT.
+// peek/poke address the 65536 memory cells; cell i != 0 marks i as composite.
+let LIMIT = 100;
+
+fn sieve() {
+    let count = 0;
+    let i = 2;
+    while i < LIMIT {
+        if !peek(i) {
+            count += 1;
+            print(i);
+            let j = i * i;
+            while j < LIMIT {
+                poke(j, 1);
+                j += i;
+            }
+        }
+        i += 1;
+    }
+    return count;
+}
+
+let found = sieve();
+puts("primes below 100: ");
+print(found);

@@ -54,3 +54,17 @@ pub fn run(image: &[u8], max_steps: Option<f64>) -> RunResult {
 pub fn run_source(source: &str, max_steps: Option<f64>) -> Result<RunResult, JsError> {
     Ok(run(&assemble(source)?, max_steps))
 }
+
+/// Compile BVC source (the C-like language) into a program image.
+#[cfg(feature = "compiler")]
+#[wasm_bindgen]
+pub fn compile(source: &str) -> Result<Vec<u8>, JsError> {
+    crate::compiler::compile(source).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// Compile BVC source and return the generated assembly text.
+#[cfg(feature = "compiler")]
+#[wasm_bindgen(js_name = compileToAsm)]
+pub fn compile_to_asm(source: &str) -> Result<String, JsError> {
+    crate::compiler::compile_to_asm(source).map_err(|e| JsError::new(&e.to_string()))
+}

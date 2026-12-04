@@ -2,10 +2,10 @@
 # Build the VM for wasm32-unknown-unknown (no emscripten), generate JS glue
 # with wasm-bindgen, and shrink the result with wasm-opt.
 #
-#   pkg/nodejs/  full build (assembler + VM) as a Node module, used by web/smoke.mjs
+#   pkg/nodejs/  full build (compiler + assembler + VM) as a Node module, used by web/smoke.mjs
 #   dist/        bytecode-only distribution for browsers: a runtime built WITHOUT
-#                the assembler, plus the examples pre-assembled to .bvm images.
-#                No assembly source is shipped; serve this directory as-is.
+#                the compiler and assembler, plus the examples prebuilt to .bvm images.
+#                No source code is shipped; serve this directory as-is.
 #
 # Needs: rustup target add wasm32-unknown-unknown
 #        cargo install wasm-bindgen-cli --version 0.2.130   (must match Cargo.toml)
@@ -29,7 +29,10 @@ optimize() {
     fi
 }
 
-rm -rf pkg dist
+# dist/ is emptied rather than removed so a server already serving it keeps working.
+rm -rf pkg
+mkdir -p dist
+find dist -mindepth 1 -delete
 
 # Full build for Node.
 cargo build --lib --release --target $TARGET
@@ -42,13 +45,14 @@ wasm-bindgen "$RAW" --target web --no-typescript --out-dir dist
 optimize dist/bvm_bg.wasm
 cp web/index.html dist/
 
-# Pre-assemble the examples with the native CLI; only the images are distributed.
+# Build the examples (BVC programs and hand-written assembly) with the native
+# CLI; only the resulting images are distributed.
 cargo build --release --bin bvm
 mkdir dist/programs
 names=()
-for src in examples/*.basm; do
-    name=$(basename "$src" .basm)
-    target/release/bvm asm "$src" -o "dist/programs/$name.bvm"
+for src in examples/*.bvc examples/*.basm; do
+    name=$(basename "${src%.*}")
+    target/release/bvm build "$src" -o "dist/programs/$name.bvm"
     names+=("\"$name\"")
 done
 (IFS=,; echo "[${names[*]}]") > dist/programs/index.json

@@ -2,6 +2,7 @@
 //!
 //! * [`opcode`] — the instruction set and binary encoding
 //! * `asm`      — text assembler (`.basm` → bytecode; feature `assembler`, on by default)
+//! * `compiler` — BVC, a small C-like language (`.bvc` → assembly → bytecode; feature `compiler`)
 //! * [`disasm`] — disassembler (bytecode → re-assemblable text)
 //! * [`vm`]     — the interpreter
 //!
@@ -11,6 +12,8 @@
 
 #[cfg(feature = "assembler")]
 pub mod asm;
+#[cfg(feature = "compiler")]
+pub mod compiler;
 pub mod disasm;
 pub mod opcode;
 pub mod vm;
@@ -20,6 +23,8 @@ mod wasm;
 
 #[cfg(feature = "assembler")]
 pub use asm::{assemble, AsmError};
+#[cfg(feature = "compiler")]
+pub use compiler::{compile, compile_to_asm, CompileError};
 pub use disasm::disassemble;
 pub use opcode::{Op, MAGIC};
 pub use vm::{Vm, VmError, VmErrorKind};

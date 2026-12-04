@@ -11,17 +11,23 @@ crate-type = ["cdylib", "rlib"]
 [[bin]]
 name = "bvm"
 path = "src/main.rs"
-required-features = ["assembler"]
+required-features = ["compiler"]
 
 [[test]]
 name = "vm"
 required-features = ["assembler"]
 
+[[test]]
+name = "compiler"
+required-features = ["compiler"]
+
 [features]
-default = ["assembler"]
+default = ["assembler", "compiler"]
 # The text assembler. Turn it off (`--no-default-features`) for a runtime that
 # can only execute and inspect prebuilt bytecode images.
 assembler = []
+# The BVC compiler (a small C-like language). It emits assembly, so it needs the assembler.
+compiler = ["assembler"]
 
 # The VM core has zero dependencies. wasm-bindgen is pulled in only for the
 # wasm32-unknown-unknown build (no emscripten, no WASI).

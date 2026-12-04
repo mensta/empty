@@ -1,6 +1,10 @@
 # BVM — 独自命令セットのバイトコードVM (Rust)
 
-スタックマシン型の小さなバイトコードVMです。命令セット・バイナリ形式・アセンブラ・逆アセンブラ・インタプリタをすべて自前で実装しています。
+スタックマシン型の小さなバイトコードVMです。命令セット・バイナリ形式・アセンブラ・逆アセンブラ・インタプリタに加えて、C風の小さな言語 **BVC** のコンパイラも自前で実装しています。
+
+```
+BVC ソース (.bvc) ─コンパイラ→ BVM アセンブリ (.basm) ─アセンブラ→ バイトコード (.bvm) ─→ VM で実行
+```
 
 - VM本体は**依存クレートなし**。ネイティブCLIとしても、`wasm32-unknown-unknown` のWebAssemblyとしても同じコードが動きます。
 - wasm版は **emscripten も WASI も使いません**。JSとの橋渡しは wasm-bindgen のみで、`.wasm` のimportは wasm-bindgen のグルー3関数だけです(`web/smoke.mjs` が検証します)。
@@ -8,12 +12,70 @@
 ## 使い方
 
 ```bash
-cargo test                                   # 13テスト
-cargo run --release -- run examples/fib.basm # => 6765
-cargo run --release -- asm examples/hello.basm -o hello.bvm
-cargo run --release -- disasm hello.bvm
-cargo run --release -- ops                   # 命令一覧
+cargo test                                          # VM 13件 + コンパイラ 18件
+cargo run --release -- run examples/mandelbrot.bvc  # BVC をコンパイルして実行
+cargo run --release -- run examples/fib.basm        # アセンブリを実行 => 6765
+cargo run --release -- build examples/collatz.bvc -o collatz.bvm   # .bvc / .basm → イメージ
+cargo run --release -- emit-asm examples/fizzbuzz.bvc              # コンパイラが出すアセンブリを見る
+cargo run --release -- disasm collatz.bvm
+cargo run --release -- ops                          # 命令一覧
 ```
+
+## BVC — C風の小さな言語
+
+```c
+// 再帰フィボナッチ
+fn fib(n) {
+    if n < 2 { return n; }
+    return fib(n - 1) + fib(n - 2);
+}
+
+let i = 0;
+while i < 10 {
+    print(fib(i));
+    i += 1;
+}
+```
+
+- **値**: 64bit符号付き整数だけ。リテラルは10進(`1_000`)、16進(`0xff`)、文字(`'A'`、`'\n'`)。
+- **変数**: `let x = 式;` で宣言、`x = 式;` と `+= -= *= /= %=` で代入。ブロックスコープで、内側での再宣言(シャドーイング)可。
+- **グローバル**: トップレベル(どのブロックにも入っていない場所)の `let` はグローバル変数になり、関数からも読み書きできます。それ以外はすべてローカルです。
+- **制御**: `if` / `else if` / `else`、`while`、`break`、`continue`。波括弧は必須、条件の丸括弧は任意です。
+- **関数**: `fn 名前(引数, ...) { ... }` をトップレベルに定義。再帰・相互再帰・定義より前での呼び出しができます。`return` せずに終わると 0 を返します。引数の個数はコンパイル時に検査されます。
+- **トップレベルの文**がメインプログラムで、上から順に実行されます。
+- **コメント**: `// ...` と `/* ... */`。
+
+演算子(下ほど強く結合)。C と違い、ビット演算は比較より強く結合するので `a & 1 == 0` は `(a & 1) == 0` です。
+
+| 演算子 | 内容 |
+| --- | --- |
+| `\|\|` | 論理和(短絡評価、結果は 0/1) |
+| `&&` | 論理積(短絡評価、結果は 0/1) |
+| `== != < <= > >=` | 比較(結果は 0/1) |
+| `\|` | ビット和 |
+| `^` | 排他的論理和 |
+| `&` | ビット積 |
+| `<< >>` | シフト(`>>` は算術シフト) |
+| `+ -` | 加減 |
+| `* / %` | 乗除・剰余(0 で割ると実行時トラップ) |
+| `-x !x ~x` | 符号反転・論理否定・ビット反転 |
+
+組み込み関数:
+
+| 関数 | 内容 |
+| --- | --- |
+| `print(x)` | 10進数と改行を出力 |
+| `putc(c)` | 文字を1つ出力(Unicode コードポイント) |
+| `puts("...")` | 文字列リテラルを出力(文字列が使えるのはここだけ) |
+| `peek(addr)` / `poke(addr, value)` | VM メモリ(65,536セル)の読み書き。配列の代わりに使えます |
+
+グローバル変数はメモリの末尾(65535番地)から下向きに割り当てるので、`peek`/`poke` は 0 番地側から自由に使えます。
+
+制限: 1関数あたりのローカル変数は 256 個まで。ネストは 100 段、1つの式の二項演算子は 500 個までで、超えるとコンパイルエラーになります(巨大な入力でもコンパイラがスタックを使い切らないための上限)。文字列型・配列型・浮動小数点はありません。
+
+コンパイルエラーは行と桁つきで出ます(例: `line 2, column 7: undefined variable \`b\``)。
+
+コード生成は素直なスタックマシン向けで、最適化は「負のリテラルの畳み込み」だけです。`emit-asm` で生成結果を読めます。
 
 ### WebAssembly
 
@@ -31,15 +93,15 @@ python3 -m http.server 8000 --directory dist   # → http://localhost:8000/ が�
 
 | 出力 | 中身 | 用途 |
 | --- | --- | --- |
-| `pkg/nodejs/` | アセンブラ + VM(約72KB) | Node モジュール。`web/smoke.mjs` が使う |
-| `dist/` | **VMのみ**のランタイム(約50KB)+ 事前アセンブル済みの `programs/*.bvm` | ブラウザ向けの配布物 |
+| `pkg/nodejs/` | コンパイラ + アセンブラ + VM(約103KB) | Node モジュール。`web/smoke.mjs` が使う |
+| `dist/` | **VMのみ**のランタイム(約50KB)+ ビルド済みの `programs/*.bvm` | ブラウザ向けの配布物 |
 
 #### バイトコードのみの配布 (`dist/`)
 
-`dist/` はそのまま静的配信できる自己完結のディレクトリで、**アセンブリのソースを一切含みません**。
+`dist/` はそのまま静的配信できる自己完結のディレクトリで、**BVC やアセンブリのソースを一切含みません**。
 
-- サンプルはビルド時にネイティブCLI(`bvm asm`)で `.bvm` イメージ(38〜75バイト)に変換され、それだけが配布されます。
-- ランタイムは `--no-default-features`(`assembler` フィーチャー無効)でビルドした別のwasmで、アセンブラのコード自体が入っていません。エクスポートは `run` と `disassemble` だけです。
+- サンプル(BVC 4本とアセンブリ4本)はビルド時にネイティブCLI(`bvm build`)で `.bvm` イメージ(38〜312バイト)に変換され、それだけが配布されます。
+- ランタイムは `--no-default-features`(`compiler` と `assembler` フィーチャー無効)でビルドした別のwasmで、コンパイラとアセンブラのコード自体が入っていません。エクスポートは `run` と `disassemble` だけです。
 - ページ(`web/index.html` → `dist/index.html`)は `.bvm` を取得して16進ダンプを表示し、wasm内のインタプリタで実行します。手元の `.bvm` ファイルを開いて実行することもできます。
 - 「Disassemble」の表示は配布されたバイトコードから逆生成したもので、元のラベル名やコメントは含まれません。
 
@@ -47,7 +109,9 @@ JS API(`pkg/nodejs/bvm.d.ts`):
 
 | 関数 | 内容 |
 | --- | --- |
-| `assemble(source)` | ソース → イメージ (`Uint8Array`)。構文エラーは例外。`dist/` のランタイムには無い |
+| `compile(source)` | BVC ソース → イメージ (`Uint8Array`)。コンパイルエラーは例外。`dist/` のランタイムには無い |
+| `compileToAsm(source)` | BVC ソース → アセンブリのテキスト。`dist/` のランタイムには無い |
+| `assemble(source)` | アセンブリ → イメージ (`Uint8Array`)。構文エラーは例外。`dist/` のランタイムには無い |
 | `disassemble(image)` | イメージ → 再アセンブル可能なテキスト |
 | `run(image, maxSteps?)` | 実行。`{ output, error?, steps, stack: BigInt64Array }` を返す |
 | `runSource(source, maxSteps?)` | アセンブルして実行。`dist/` のランタイムには無い |
@@ -129,10 +193,13 @@ start:                  ; ラベル(コードオフセットに名前を付け�
 | --- | --- |
 | `src/opcode.rs` | 命令表(マクロ1箇所で定義)とデコーダ |
 | `src/vm.rs` | インタプリタ |
+| `src/compiler.rs` | BVC コンパイラ: レキサ・パーサ・コード生成(`compiler` フィーチャー、既定で有効) |
 | `src/asm.rs` / `src/disasm.rs` | アセンブラ(`assembler` フィーチャー、既定で有効)/ 逆アセンブラ |
 | `src/wasm.rs` | wasm-bindgen バインディング(wasm32 のときだけコンパイル) |
 | `src/main.rs` | ネイティブCLI |
-| `examples/` | hello / fib(再帰)/ factorial / primes(篩) |
+| `examples/*.bvc` | BVC: fizzbuzz / collatz / sieve(`peek`/`poke`)/ mandelbrot(固定小数点) |
+| `examples/*.basm` | 手書きアセンブリ: hello / fib(再帰)/ factorial / primes(篩) |
 | `tests/vm.rs` | 命令・トラップ・アセンブラ・往復変換・サンプルのテスト |
+| `tests/compiler.rs` | BVC の式・スコープ・制御・関数・エラー・上限・サンプルのテスト |
 | `web/` | Node用スモークテストと、`dist/` にコピーされるブラウザ用プレイヤーのページ |
 | `scripts/build-wasm.sh` | wasmビルドと `dist/` の生成 |

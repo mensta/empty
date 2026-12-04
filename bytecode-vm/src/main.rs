@@ -1,4 +1,4 @@
-use bvm::{assemble, disassemble, Vm, MAGIC};
+use bvm::{assemble, compile, compile_to_asm, disassemble, Vm, MAGIC};
 use std::io::Write;
 use std::process::ExitCode;
 
@@ -6,20 +6,29 @@ const USAGE: &str = "\
 bvm — a small bytecode VM
 
 USAGE:
-    bvm run <file> [--max-steps N]   run a .basm source or a compiled image
-    bvm asm <in.basm> -o <out.bvm>   assemble to a binary image
-    bvm disasm <file>                disassemble an image (or a source, after assembling)
-    bvm ops                          list the instruction set
+    bvm run <file> [--max-steps N]    run a .bvc program, .basm assembly or a compiled image
+    bvm build <in> -o <out.bvm>       compile (.bvc) or assemble (anything else) to an image
+    bvm emit-asm <in.bvc>             show the assembly the compiler generates
+    bvm disasm <file>                 disassemble an image (or a source, after building it)
+    bvm ops                           list the instruction set
 ";
 
-/// Load a file as a program image, assembling it first if it is source text.
+fn is_bvc(path: &str) -> bool {
+    path.ends_with(".bvc")
+}
+
+/// Load a file as a program image, compiling or assembling it first if it is source text.
 fn load(path: &str) -> Result<Vec<u8>, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     if bytes.starts_with(&MAGIC) {
         return Ok(bytes);
     }
     let src = String::from_utf8(bytes).map_err(|_| format!("{path}: neither a BVM image nor UTF-8 source"))?;
-    assemble(&src).map_err(|e| format!("{path}: {e}"))
+    if is_bvc(path) {
+        compile(&src).map_err(|e| format!("{path}: {e}"))
+    } else {
+        assemble(&src).map_err(|e| format!("{path}: {e}"))
+    }
 }
 
 fn real_main() -> Result<(), String> {
@@ -42,11 +51,15 @@ fn real_main() -> Result<(), String> {
             out.flush().map_err(|e| e.to_string())?;
             result.map_err(|e| format!("trap: {e}"))
         }
-        ["asm", input, "-o", output] | ["asm", "-o", output, input] => {
-            let src = std::fs::read_to_string(input).map_err(|e| format!("{input}: {e}"))?;
-            let image = assemble(&src).map_err(|e| format!("{input}: {e}"))?;
+        ["build" | "asm", input, "-o", output] | ["build" | "asm", "-o", output, input] => {
+            let image = load(input)?;
             std::fs::write(output, &image).map_err(|e| format!("{output}: {e}"))?;
             eprintln!("{output}: {} bytes", image.len());
+            Ok(())
+        }
+        ["emit-asm", file] if is_bvc(file) => {
+            let src = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+            print!("{}", compile_to_asm(&src).map_err(|e| format!("{file}: {e}"))?);
             Ok(())
         }
         ["disasm", file] => {

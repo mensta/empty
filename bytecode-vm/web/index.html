@@ -20,8 +20,8 @@
   #status.error { color: var(--err); }
 </style>
 <h1>BVM player</h1>
-<p>Runs prebuilt BVM bytecode images. Only bytecode is distributed: this page ships no assembly source
-  and its WebAssembly runtime (<code>wasm32-unknown-unknown</code>, no emscripten) contains no assembler.</p>
+<p>Runs prebuilt BVM bytecode images. Only bytecode is distributed: this page ships no source code
+  and its WebAssembly runtime (<code>wasm32-unknown-unknown</code>, no emscripten) contains no compiler or assembler.</p>
 <div class="bar">
   <label>Program <select id="program"></select></label>
   <label>or open a .bvm file <input id="file" type="file" accept=".bvm"></label>
@@ -96,7 +96,7 @@
   try {
     const [, names] = await Promise.all([init(), fetch("./programs/index.json").then((r) => r.json())]);
     program.append(...names.map((name) => new Option(name)));
-    if (names.includes("fib")) program.value = "fib";
+    if (names.includes("mandelbrot")) program.value = "mandelbrot";
     await loadProgram();
     $("run").disabled = $("disasm").disabled = false;
   } catch (e) {

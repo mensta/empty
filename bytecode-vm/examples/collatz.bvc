@@ -1,0 +1,29 @@
+// Which start below 10000 has the longest Collatz chain?
+fn chain_length(n) {
+    let steps = 1;
+    while n != 1 {
+        if n % 2 == 0 {
+            n = n / 2;
+        } else {
+            n = 3 * n + 1;
+        }
+        steps += 1;
+    }
+    return steps;
+}
+
+let best = 1;
+let best_length = 1;
+let n = 1;
+while n < 10000 {
+    let length = chain_length(n);
+    if length > best_length {
+        best = n;
+        best_length = length;
+    }
+    n += 1;
+}
+puts("start: ");
+print(best);
+puts("length: ");
+print(best_length);

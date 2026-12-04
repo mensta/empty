@@ -1,0 +1,38 @@
+// ASCII Mandelbrot set using 4.12 fixed-point integers (ONE = 1.0).
+let ONE = 4096;
+let MAX_ITER = 60;
+
+// Iterations until c = (cr, ci) escapes, or MAX_ITER if it does not.
+fn escape_time(cr, ci) {
+    let zr = 0;
+    let zi = 0;
+    let i = 0;
+    while i < MAX_ITER && zr * zr + zi * zi <= 4 * ONE * ONE {
+        let next_zr = (zr * zr - zi * zi) / ONE + cr;
+        zi = 2 * zr * zi / ONE + ci;
+        zr = next_zr;
+        i += 1;
+    }
+    return i;
+}
+
+fn shade(i) {
+    if i >= MAX_ITER { return '#'; }
+    if i > 12 { return '*'; }
+    if i > 6 { return '+'; }
+    if i > 3 { return '.'; }
+    return ' ';
+}
+
+let row = 0;
+while row < 24 {
+    let ci = (row * 2 - 23) * ONE / 20;          // -1.15 .. 1.15
+    let col = 0;
+    while col < 72 {
+        let cr = (col - 52) * ONE / 24;          // -2.17 .. 0.79
+        putc(shade(escape_time(cr, ci)));
+        col += 1;
+    }
+    putc('\n');
+    row += 1;
+}
